@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,9 +15,13 @@ import '../util.dart';
 import '../widgets.dart';
 
 String _numero(Map m) =>
-    (pick(m, ['encf', 'numero', 'ecf', 'numero_ecf', 'id']) ?? '').toString();
+    (pick(m, ['ncf', 'encf', 'numero', 'ecf', 'numero_ecf', 'id']) ?? '').toString();
 String _estado(Map m) => (pick(m, ['estado', 'estado_dgii']) ?? '').toString();
 String _cliente(Map m) {
+  final rec = m['receptor'];
+  if (rec is Map && (rec['razon_social'] ?? '').toString().isNotEmpty) {
+    return rec['razon_social'].toString();
+  }
   final c = pick(m, ['cliente', 'cliente_nombre']);
   if (c is Map) return title(c);
   return (c ?? pick(m, ['tipo_ecf']) ?? '').toString();
@@ -202,8 +207,8 @@ class _InvoicesMapScreenState extends State<InvoicesMapScreen> {
   Widget build(BuildContext context) {
     final pts = <Map<String, dynamic>, LatLng>{};
     for (final m in all) {
-      final lat = double.tryParse('${pick(m, ['latitud', 'lat'])}');
-      final lon = double.tryParse('${pick(m, ['longitud', 'lng', 'lon'])}');
+      final lat = double.tryParse('${deepPick(m, ['latitud', 'lat'])}');
+      final lon = double.tryParse('${deepPick(m, ['longitud', 'lng', 'lon'])}');
       if (lat != null && lon != null) pts[m] = LatLng(lat, lon);
     }
     return Scaffold(
@@ -397,8 +402,15 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     );
     if (ok != true) return;
     try {
-      final r = await Api.i.post('/facturas/${widget.id}/nota-credito',
-          {if (motivo.text.trim().isNotEmpty) 'motivo': motivo.text.trim()});
+      final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)));
+      final r = await Api.i.post('/facturas/${widget.id}/nota-credito', {
+        'codigo_modificacion': 1,
+        'motivo': motivo.text.trim().isEmpty ? 'Anulacion de factura' : motivo.text.trim(),
+        'latitud': pos.latitude,
+        'longitud': pos.longitude,
+      });
       final nid = deepPick(r, ['id', 'nota_id', 'factura_id']);
       toast('Nota de credito emitida');
       if (nid != null && mounted) {
@@ -450,9 +462,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                     ),
                   const SizedBox(height: 8),
                   _kv('Tipo', pick(data, ['tipo_ecf', 'tipo'])),
-                  _kv('Cliente', pick(data, ['cliente']) is Map
-                      ? title(pick(data, ['cliente']) as Map)
-                      : pick(data, ['cliente_nombre', 'cliente'])),
+                  _kv('Cliente', _cliente(data)),
                   _kv('Fecha', pick(data, ['fecha', 'fecha_emision', 'creado'])),
                   const Divider(),
                   if (items is List)

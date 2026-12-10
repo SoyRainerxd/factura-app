@@ -112,6 +112,7 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _form = GlobalKey<FormState>();
   final _nombre = TextEditingController();
+  final _apellido = TextEditingController();
   final _correo = TextEditingController();
   final _clave = TextEditingController();
   final _clave2 = TextEditingController();
@@ -121,6 +122,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       await Api.i.post('/usuarios', {
         F.regNombre: _nombre.text.trim(),
+        F.regApellido: _apellido.text.trim(),
         F.regCorreo: _correo.text.trim(),
         F.regClave: _clave.text,
       });
@@ -141,7 +143,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         child: ListView(padding: const EdgeInsets.all(16), children: [
           TextFormField(
               controller: _nombre,
-              decoration: const InputDecoration(labelText: 'Nombre completo'),
+              decoration: const InputDecoration(labelText: 'Nombre'),
+              validator: notEmpty),
+          const SizedBox(height: 12),
+          TextFormField(
+              controller: _apellido,
+              decoration: const InputDecoration(labelText: 'Apellido'),
               validator: notEmpty),
           const SizedBox(height: 12),
           TextFormField(

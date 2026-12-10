@@ -22,10 +22,10 @@ class F {
   // Rutas no confirmadas
   static const pathRespuestas = '/foro/preguntas/{id}/respuestas';
   static const pathPregunta = '/foro/preguntas/{id}';
-  static const verificarParam = 'codigo';
+  static const verificarParam = 'qr';
   static const searchParams = ['q', 'buscar'];
   static const pageParam = 'pagina';
-  static const limitParam = 'limite';
+  static const limitParam = 'por_pagina';
 }
 
 class FieldDef {

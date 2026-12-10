@@ -5,6 +5,7 @@
 class F {
   // Registro / login
   static const regNombre = 'nombre';
+  static const regApellido = 'apellido';
   static const regCorreo = 'correo';
   static const regClave = 'clave';
   static const loginCorreo = 'correo';

@@ -85,12 +85,20 @@ class Api {
     navKey.currentState?.pushNamedAndRemoveUntil('/login', (_) => false);
   }
 
+  // El API pide enteros (ej. tasa_itbis: 18), no 18.0: se convierten los decimales exactos.
+  dynamic _clean(dynamic v) {
+    if (v is double && v == v.truncateToDouble() && v.abs() < 1e12) return v.toInt();
+    if (v is Map) return v.map((k, e) => MapEntry(k, _clean(e)));
+    if (v is List) return v.map(_clean).toList();
+    return v;
+  }
+
   Future<Map<String, dynamic>> _req(String method, String path,
       {Object? data, Map<String, dynamic>? query}) async {
     final hadSession = _token != null;
     try {
       final r = await dio.request(path,
-          data: data,
+          data: data is FormData ? data : _clean(data),
           queryParameters: query,
           options: Options(method: method));
       final status = r.statusCode ?? 0;
